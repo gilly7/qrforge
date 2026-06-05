@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="description"
+      content="QRForge — generate QR codes at any scale. Free client-side bulk generation, design tools, and dynamic codes."
+    />
+    <title>QRForge — QR Code Generator</title>
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=JetBrains+Mono:wght@400;500&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <div class="page">
+      <header class="header">
+        <div class="header__brand">
+          <span class="header__logo" aria-hidden="true">▣</span>
+          <div>
+            <h1 class="header__title">QRForge</h1>
+            <p class="header__tagline">Forge QR codes at any scale</p>
+          </div>
+        </div>
+        <nav class="tabs" role="tablist" aria-label="Generator mode">
+          <button type="button" class="tabs__btn tabs__btn--active" role="tab" aria-selected="true" data-tab="single" id="tab-single">Single</button>
+          <button type="button" class="tabs__btn" role="tab" aria-selected="false" data-tab="bulk" id="tab-bulk">Bulk</button>
+          <button type="button" class="tabs__btn" role="tab" aria-selected="false" data-tab="design" id="tab-design">Design</button>
+          <button type="button" class="tabs__btn" role="tab" aria-selected="false" data-tab="library" id="tab-library">Library</button>
+          <button type="button" class="tabs__btn" role="tab" aria-selected="false" data-tab="scanner" id="tab-scanner">Scanner</button>
+        </nav>
+      </header>
+
+      <main class="main">
+        <!-- Single mode -->
+        <section class="panel panel--active" id="panel-single" role="tabpanel" aria-labelledby="tab-single">
+          <div class="layout layout--split">
+            <form class="form" id="form-single">
+              <label class="field">
+                <span class="field__label">QR type</span>
+                <select class="field__select" id="single-type"></select>
+              </label>
+              <div id="single-type-fields"></div>
+
+              <div class="field-row">
+                <label class="field field--half">
+                  <span class="field__label">Size (px)</span>
+                  <input type="range" id="single-size" min="128" max="1024" step="32" value="320" />
+                  <output class="field__value" id="single-size-value">320</output>
+                </label>
+                <label class="field field--half">
+                  <span class="field__label">Error correction</span>
+                  <select class="field__select" id="single-ecc">
+                    <option value="L">Low (7%)</option>
+                    <option value="M" selected>Medium (15%)</option>
+                    <option value="Q">Quartile (25%)</option>
+                    <option value="H">High (30%)</option>
+                  </select>
+                </label>
+              </div>
+
+              <div class="field-row">
+                <label class="field field--half">
+                  <span class="field__label">Foreground</span>
+                  <input type="color" class="field__color" id="single-fg" value="#0f172a" />
+                </label>
+                <label class="field field--half">
+                  <span class="field__label">Background</span>
+                  <input type="color" class="field__color" id="single-bg" value="#ffffff" />
+                </label>
+              </div>
+
+              <div class="actions">
+                <button type="button" class="btn btn--secondary" id="single-download-png" disabled>PNG</button>
+                <button type="button" class="btn btn--secondary" id="single-download-svg" disabled>SVG</button>
+                <button type="button" class="btn btn--secondary" id="single-download-pdf" disabled>PDF</button>
+              </div>
+            </form>
+
+            <div class="preview-card">
+              <p class="preview-card__label">Live preview</p>
+              <div class="preview-card__frame preview-card__frame--clickable" id="single-preview" tabindex="0" role="button" aria-label="Open full-size preview">
+                <p class="preview-card__placeholder">Fill in fields to see your QR code</p>
+              </div>
+              <p class="preview-card__hint">Updates as you type · click preview to enlarge</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Bulk mode -->
+        <section class="panel" id="panel-bulk" role="tabpanel" aria-labelledby="tab-bulk" hidden>
+          <form class="form" id="form-bulk">
+            <div class="bulk-input">
+              <div class="subtabs" role="tablist">
+                <button type="button" class="subtabs__btn subtabs__btn--active" data-subtab="paste">Paste lines</button>
+                <button type="button" class="subtabs__btn" data-subtab="upload">CSV / JSON</button>
+                <button type="button" class="subtabs__btn" data-subtab="sequential">Sequential</button>
+              </div>
+
+              <div data-subpanel="paste">
+                <label class="field">
+                  <span class="field__label">One QR per line <span class="field__hint">(max 5,000 client-side)</span></span>
+                  <textarea class="field__input field__input--mono" id="bulk-lines" rows="10" placeholder="https://shop.example/item-1&#10;https://shop.example/item-2"></textarea>
+                </label>
+              </div>
+
+              <div data-subpanel="upload" hidden>
+                <label class="field">
+                  <span class="field__label">Upload CSV or JSON</span>
+                  <input type="file" class="field__text" id="bulk-file" accept=".csv,.json" />
+                </label>
+                <label class="field">
+                  <span class="field__label">Payload column</span>
+                  <select class="field__select" id="bulk-column"></select>
+                </label>
+                <p class="field__meta" id="bulk-upload-status"></p>
+              </div>
+
+              <div data-subpanel="sequential" hidden>
+                <div class="field-row">
+                  <label class="field field--third">
+                    <span class="field__label">Prefix</span>
+                    <input type="text" class="field__text" id="seq-prefix" value="https://example.com/item/" />
+                  </label>
+                  <label class="field field--third">
+                    <span class="field__label">Start number</span>
+                    <input type="number" class="field__text" id="seq-start" value="1" min="0" />
+                  </label>
+                  <label class="field field--third">
+                    <span class="field__label">Count</span>
+                    <input type="number" class="field__text" id="seq-count" value="10" min="1" max="5000" />
+                  </label>
+                </div>
+                <div class="field-row">
+                  <label class="field field--half">
+                    <span class="field__label">Suffix</span>
+                    <input type="text" class="field__text" id="seq-suffix" value="" />
+                  </label>
+                  <label class="field field--half">
+                    <span class="field__label">Template <span class="field__hint">use {n}</span></span>
+                    <input type="text" class="field__text" id="seq-template" placeholder="SKU-{n}" />
+                  </label>
+                </div>
+              </div>
+
+              <div class="field__meta">
+                <span id="bulk-line-count">0 lines</span>
+                <button type="button" class="link-btn" id="bulk-sample">Load sample</button>
+              </div>
+            </div>
+
+            <div class="field-row">
+              <label class="field field--third">
+                <span class="field__label">Size (px)</span>
+                <input type="range" id="bulk-size" min="128" max="512" step="32" value="256" />
+                <output class="field__value" id="bulk-size-value">256</output>
+              </label>
+              <label class="field field--third">
+                <span class="field__label">Error correction</span>
+                <select class="field__select" id="bulk-ecc">
+                  <option value="L">Low</option>
+                  <option value="M" selected>Medium</option>
+                  <option value="Q">Quartile</option>
+                  <option value="H">High</option>
+                </select>
+              </label>
+              <label class="field field--third">
+                <span class="field__label">Filename prefix</span>
+                <input type="text" class="field__text" id="bulk-prefix" value="qr" maxlength="32" />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field field--half">
+                <span class="field__label">Foreground</span>
+                <input type="color" class="field__color" id="bulk-fg" value="#0f172a" />
+              </label>
+              <label class="field field--half">
+                <span class="field__label">Background</span>
+                <input type="color" class="field__color" id="bulk-bg" value="#ffffff" />
+              </label>
+            </div>
+
+            <div class="actions">
+              <button type="submit" class="btn btn--primary" id="bulk-generate-btn">Preview all</button>
+              <button type="button" class="btn btn--secondary" id="bulk-download-zip" disabled>Download ZIP</button>
+              <button type="button" class="btn btn--ghost" id="bulk-clear">Clear</button>
+            </div>
+          </form>
+
+          <div class="bulk-live" id="bulk-live-preview" hidden>
+            <p class="bulk-live__label">First line preview</p>
+            <div class="bulk-live__frame" id="bulk-live-frame"></div>
+          </div>
+
+          <div class="progress" id="bulk-progress" hidden>
+            <div class="progress__bar"><div class="progress__fill" id="bulk-progress-fill"></div></div>
+            <p class="progress__text" id="bulk-progress-text">Generating…</p>
+          </div>
+
+          <div class="bulk-results" id="bulk-results" hidden>
+            <div class="bulk-results__header">
+              <h2>Previewing <span id="bulk-count">0</span> codes</h2>
+              <div class="bulk-results__tools">
+                <input type="search" class="field__text" id="bulk-filter" placeholder="Search codes…" />
+                <label class="bulk-zoom">
+                  <span>Zoom</span>
+                  <input type="range" id="bulk-zoom" min="48" max="128" step="8" value="72" />
+                  <output id="bulk-zoom-value">72px</output>
+                </label>
+              </div>
+            </div>
+            <div class="bulk-grid-viewport" id="bulk-grid-viewport">
+              <div class="bulk-grid" id="bulk-grid"></div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Design panel -->
+        <section class="panel" id="panel-design" role="tabpanel" aria-labelledby="tab-design" hidden>
+          <form class="form form--design" id="form-design">
+            <label class="field field--checkbox">
+              <input type="checkbox" id="design-enabled" />
+              <span class="field__label">Enable styled QR (applies to Single mode preview)</span>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Template gallery</span>
+              <select class="field__select" id="design-template"></select>
+            </label>
+
+            <div class="field-row">
+              <label class="field field--half">
+                <span class="field__label">Module style</span>
+                <select class="field__select" id="design-dots">
+                  <option value="square">Square</option>
+                  <option value="dots">Dots</option>
+                  <option value="rounded">Rounded</option>
+                  <option value="classy">Classy</option>
+                  <option value="classy-rounded">Classy rounded</option>
+                </select>
+              </label>
+              <label class="field field--half">
+                <span class="field__label">Corner style</span>
+                <select class="field__select" id="design-corners">
+                  <option value="square">Square</option>
+                  <option value="dot">Dot</option>
+                  <option value="extra-rounded">Extra rounded</option>
+                </select>
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field field--half">
+                <span class="field__label">Corner dot</span>
+                <select class="field__select" id="design-corners-dot">
+                  <option value="square">Square</option>
+                  <option value="dot">Dot</option>
+                </select>
+              </label>
+              <label class="field field--half">
+                <span class="field__label">Frame CTA text</span>
+                <input type="text" class="field__text" id="design-frame" placeholder="Scan Me" />
+              </label>
+            </div>
+
+            <div class="field-row">
+              <label class="field field--half">
+                <span class="field__label">Foreground</span>
+                <input type="color" class="field__color" id="design-fg" value="#0f172a" />
+              </label>
+              <label class="field field--half">
+                <span class="field__label">Background</span>
+                <input type="color" class="field__color" id="design-bg" value="#ffffff" />
+              </label>
+            </div>
+
+            <label class="field">
+              <span class="field__label">Logo image</span>
+              <input type="file" class="field__text" id="design-logo" accept="image/*" />
+            </label>
+
+            <label class="field field--checkbox">
+              <input type="checkbox" id="design-high-contrast" />
+              <span class="field__label">High-contrast accessibility mode</span>
+            </label>
+
+            <div class="actions">
+              <button type="button" class="btn btn--secondary" id="design-save-preset">Save preset</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- Library panel -->
+        <section class="panel" id="panel-library" role="tabpanel" aria-labelledby="tab-library" hidden>
+          <div class="library-toolbar">
+            <input type="search" class="field__text" id="library-search" placeholder="Search library…" />
+            <div class="library-save">
+              <input type="text" class="field__text" id="save-label" placeholder="Label" />
+              <input type="text" class="field__text" id="save-payload" placeholder="Payload (auto-filled from Single)" />
+              <button type="button" class="btn btn--primary" id="library-save-current">Save to library</button>
+            </div>
+          </div>
+          <div class="library-list" id="library-list"></div>
+        </section>
+
+        <!-- Scanner panel -->
+        <section class="panel" id="panel-scanner" role="tabpanel" aria-labelledby="tab-scanner" hidden>
+          <div class="scanner">
+            <video id="scanner-video" class="scanner__video" playsinline muted></video>
+            <p class="scanner__status" id="scanner-status">PWA scanner — start camera or enter codes manually.</p>
+            <div class="actions">
+              <button type="button" class="btn btn--primary" id="scanner-start">Start camera</button>
+              <button type="button" class="btn btn--ghost" id="scanner-stop">Stop</button>
+            </div>
+            <div class="scanner-manual">
+              <input type="text" class="field__text" id="scanner-manual-input" placeholder="Paste scanned content" />
+              <button type="button" class="btn btn--secondary" id="scanner-manual">Add to history</button>
+              <button type="button" class="btn btn--ghost" id="scanner-clear">Clear history</button>
+            </div>
+            <div class="scanner-history" id="scanner-history"></div>
+          </div>
+        </section>
+      </main>
+
+      <footer class="footer">
+        <p>Client-side generation — sign in for dynamic codes and analytics (coming soon). Static codes encode exactly what you enter.</p>
+      </footer>
+    </div>
+
+    <dialog class="lightbox" id="preview-modal" aria-labelledby="lightbox-title">
+      <div class="lightbox__panel">
+        <button type="button" class="lightbox__close" id="lightbox-close" aria-label="Close preview">×</button>
+        <h2 class="lightbox__title" id="lightbox-title">QR preview</h2>
+        <p class="lightbox__content" id="lightbox-content"></p>
+        <div class="lightbox__image-wrap">
+          <img class="lightbox__image" id="lightbox-image" alt="QR code full preview" />
+        </div>
+        <div class="lightbox__actions">
+          <label class="field field--inline">
+            <span class="field__label">Format</span>
+            <select class="field__select" id="lightbox-format">
+              <option value="png">PNG</option>
+              <option value="svg">SVG</option>
+              <option value="pdf">PDF</option>
+            </select>
+          </label>
+          <button type="button" class="btn btn--secondary" id="lightbox-download">Download</button>
+          <button type="button" class="btn btn--ghost" id="lightbox-close-btn">Close</button>
+        </div>
+      </div>
+    </dialog>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

@@ -1,0 +1,123 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String    @id @default(cuid())
+  email     String    @unique
+  name      String?
+  apiKeys   ApiKey[]
+  projects  Project[]
+  createdAt DateTime  @default(now())
+}
+
+model ApiKey {
+  id        String   @id @default(cuid())
+  keyHash   String   @unique
+  label     String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  createdAt DateTime @default(now())
+}
+
+model Project {
+  id        String   @id @default(cuid())
+  name      String
+  userId    String
+  user      User     @relation(fields: [userId], references: [id])
+  folders   Folder[]
+  qrCodes   QrCode[]
+  createdAt DateTime @default(now())
+}
+
+model Folder {
+  id        String   @id @default(cuid())
+  name      String
+  projectId String
+  project   Project  @relation(fields: [projectId], references: [id])
+  qrCodes   QrCode[]
+}
+
+model QrCode {
+  id          String              @id @default(cuid())
+  shortId     String              @unique
+  label       String
+  type        String
+  isDynamic   Boolean             @default(false)
+  staticPayload String?
+  status      String              @default("active")
+  expiresAt   DateTime?
+  projectId   String?
+  project     Project?            @relation(fields: [projectId], references: [id])
+  folderId    String?
+  folder      Folder?             @relation(fields: [folderId], references: [id])
+  destinations DynamicDestination[]
+  scanEvents  ScanEvent[]
+  tags        QrCodeTag[]
+  createdAt   DateTime            @default(now())
+  updatedAt   DateTime            @updatedAt
+}
+
+model DynamicDestination {
+  id        String   @id @default(cuid())
+  qrCodeId  String
+  qrCode    QrCode   @relation(fields: [qrCodeId], references: [id])
+  url       String
+  version   Int      @default(1)
+  isCurrent Boolean  @default(true)
+  createdAt DateTime @default(now())
+}
+
+model Tag {
+  id      String      @id @default(cuid())
+  name    String
+  qrCodes QrCodeTag[]
+}
+
+model QrCodeTag {
+  qrCodeId String
+  tagId    String
+  qrCode   QrCode @relation(fields: [qrCodeId], references: [id])
+  tag      Tag    @relation(fields: [tagId], references: [id])
+  @@id([qrCodeId, tagId])
+}
+
+model ScanEvent {
+  id        String   @id @default(cuid())
+  qrCodeId  String
+  qrCode    QrCode   @relation(fields: [qrCodeId], references: [id])
+  ipHash    String?
+  country   String?
+  city      String?
+  device    String?
+  os        String?
+  browser   String?
+  createdAt DateTime @default(now())
+}
+
+model BulkJob {
+  id          String   @id @default(cuid())
+  userId      String?
+  status      String   @default("queued")
+  total       Int
+  completed   Int      @default(0)
+  inputKey    String?
+  outputKey   String?
+  error       String?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model Webhook {
+  id        String   @id @default(cuid())
+  userId    String
+  url       String
+  events    String[]
+  secret    String
+  createdAt DateTime @default(now())
+}

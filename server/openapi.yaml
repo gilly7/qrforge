@@ -1,0 +1,35 @@
+openapi: 3.1.0
+info:
+  title: QRForge API
+  version: 0.1.0
+  description: REST API for QR code generation, dynamic redirects, analytics, and automation.
+servers:
+  - url: http://localhost:3001
+paths:
+  /api/v1/codes:
+    post:
+      summary: Create a QR code
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                label: { type: string }
+                isDynamic: { type: boolean }
+                destinationUrl: { type: string, format: uri }
+    get:
+      summary: List QR codes
+  /api/v1/jobs/bulk:
+    post:
+      summary: Enqueue bulk generation job
+  /api/v1/analytics/{shortId}/summary:
+    get:
+      summary: Scan analytics summary
+  /api/v1/webhooks:
+    post:
+      summary: Register scan event webhook
+  /api/v1/ai/assistant:
+    post:
+      summary: AI bulk job configuration assistant

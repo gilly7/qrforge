@@ -1,0 +1,25 @@
+{
+  "name": "@qrforge/server",
+  "version": "0.1.0",
+  "description": "QRForge API — bulk jobs, dynamic QR, analytics",
+  "type": "module",
+  "scripts": {
+    "dev": "node --watch src/index.js",
+    "start": "node src/index.js",
+    "worker": "node src/workers/bulk-worker.js",
+    "db:generate": "prisma generate",
+    "db:push": "prisma db push"
+  },
+  "dependencies": {
+    "@fastify/cors": "^11.0.1",
+    "@prisma/client": "^6.8.2",
+    "bullmq": "^5.52.2",
+    "fastify": "^5.3.3",
+    "ioredis": "^5.6.1",
+    "nanoid": "^5.1.5",
+    "zod": "^3.25.42"
+  },
+  "devDependencies": {
+    "prisma": "^6.8.2"
+  }
+}

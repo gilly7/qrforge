@@ -1,0 +1,10 @@
+{
+  "name": "@qrforge/sdk",
+  "version": "0.1.0",
+  "description": "JavaScript SDK for the QRForge REST API",
+  "type": "module",
+  "main": "index.js",
+  "exports": {
+    ".": "./index.js"
+  }
+}
